@@ -2061,6 +2061,16 @@ static int ProcessPlugin(jack_nframes_t nframes, void *arg)
 
             /* no need to silence plugin audio or cv, they are unused during bypass */
         }
+
+        /* A file loaded by the worker only becomes plugin state once its reply is delivered */
+        if (effect->worker.iface)
+        {
+            worker_emit_responses(&effect->worker);
+            if (effect->worker.iface->end_run)
+            {
+                effect->worker.iface->end_run(effect->lilv_instance->lv2_handle);
+            }
+        }
     }
     /* Effect process */
     else
