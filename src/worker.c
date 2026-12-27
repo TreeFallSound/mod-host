@@ -104,5 +104,8 @@ void worker_emit_responses(worker_t *worker)
             worker->iface->work_response(worker->instance->lv2_handle, size, worker->response);
             read_space -= sizeof(size) + size;
         }
+
+        if (worker->iface->end_run)
+            worker->iface->end_run(worker->instance->lv2_handle);
     }
 }

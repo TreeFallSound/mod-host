@@ -63,7 +63,7 @@ def test_preset_save():
     assert int(r[0]) == 0
     assert float(r[1]) == 5.0
 
-def test_state_survives_load_and_save_while_bypassed():
+def test_state_is_saved_and_reported_while_bypassed():
     bundle = "/tmp/lv2path/worker-state.lv2"
     shutil.copytree("tests/worker-state.lv2", bundle)
     subprocess.check_call(["cc", "-shared", "-fPIC", "-o", bundle + "/worker-state.so", bundle + "/worker-state.c"])
@@ -78,10 +78,12 @@ def test_state_survives_load_and_save_while_bypassed():
 
     # restarting the mod-host to find the plugin
     kill_host()
-    run_host()
+    run_host("-f", "5556")
     reset_socket()
     time.sleep(.5)
     connect_socket()
+    feedback = socket.create_connection(("localhost", 5556))
+    feedback.settimeout(1)
 
     assert int(s("add urn:test:worker-state 0")[0]) == 0
     assert int(s("bypass 0 1")[0]) == 0
@@ -91,3 +93,5 @@ def test_state_survives_load_and_save_while_bypassed():
 
     with open("/tmp/lv2path/after/effect-0/effect.ttl") as f:
         assert "urn:test:worker-state#value" in f.read()
+    assert b"patch_set 0 urn:test:worker-state#value i 42" in feedback.recv(4096)
+    feedback.close()

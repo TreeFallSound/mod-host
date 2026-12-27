@@ -60,10 +60,10 @@ def run_jack():
         jack = subprocess.Popen(["jackd", "-ddummy"], env=env)
         assert jack.poll() == None
 
-def run_host():
+def run_host(*args):
     global host
     if host is None:
-        host = subprocess.Popen(["./mod-host", "-v"], env=env)
+        host = subprocess.Popen(["./mod-host", "-v"] + list(args), env=env)
         assert host.poll() == None
 
 def kill_jack():
