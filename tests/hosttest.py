@@ -102,8 +102,8 @@ def reset():
     time.sleep(0.5)
 
 def s(msg):
-    sock.send(msg + "\0")
-    r = sock.recv(1024).strip().replace("\0", "").split()[1:]
+    sock.send((msg + "\0").encode())
+    r = sock.recv(1024).decode().strip().replace("\0", "").split()[1:]
     assert host.poll() is None, "mod-host died with msg '%s', exit code: %d" % (msg, host.poll())
     assert jack.poll() is None, "jackd died with msg '%s', exit code: %d" % (msg, jack.poll())
     return r
