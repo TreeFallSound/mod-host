@@ -1,0 +1,19 @@
+@prefix atom: <http://lv2plug.in/ns/ext/atom#> .
+@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix work: <http://lv2plug.in/ns/ext/worker#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+
+<urn:test:worker-state>
+    a lv2:Plugin ;
+    lv2:binary <worker-state.so> ;
+    doap:name "Worker State" ;
+    lv2:requiredFeature work:schedule ;
+    lv2:extensionData state:interface , work:interface ;
+    lv2:port [
+        a lv2:OutputPort , atom:AtomPort ;
+        atom:bufferType atom:Sequence ;
+        lv2:index 0 ;
+        lv2:symbol "notify" ;
+        lv2:name "Notify"
+    ] .

@@ -2061,6 +2061,10 @@ static int ProcessPlugin(jack_nframes_t nframes, void *arg)
 
             /* no need to silence plugin audio or cv, they are unused during bypass */
         }
+
+        /* A file loaded by the worker only becomes plugin state once its reply is delivered */
+        if (effect->worker.iface)
+            worker_emit_responses(&effect->worker);
     }
     /* Effect process */
     else
@@ -2087,10 +2091,6 @@ static int ProcessPlugin(jack_nframes_t nframes, void *arg)
         {
             /* Process any replies from the worker. */
             worker_emit_responses(&effect->worker);
-            if (effect->worker.iface->end_run)
-            {
-                effect->worker.iface->end_run(effect->lilv_instance->lv2_handle);
-            }
         }
 
         /* Copy the output buffers audio */
@@ -2171,10 +2171,11 @@ static int ProcessPlugin(jack_nframes_t nframes, void *arg)
                     }
                 }
             }
-            else
+
+            /* parameter changes are reported even while bypassed, only MIDI is not */
             {
                 LV2_Evbuf_Iterator it;
-                bool can_write_midi = true;
+                bool can_write_midi = !(effect->bypass > 0.5f && effect->enabled_index < 0);
 
                 for (it = lv2_evbuf_begin(port->evbuf); lv2_evbuf_is_valid(it); it = lv2_evbuf_next(it))
                 {

@@ -60,10 +60,10 @@ def run_jack():
         jack = subprocess.Popen(["jackd", "-ddummy"], env=env)
         assert jack.poll() == None
 
-def run_host():
+def run_host(*args):
     global host
     if host is None:
-        host = subprocess.Popen(["./mod-host", "-v"], env=env)
+        host = subprocess.Popen(["./mod-host", "-v"] + list(args), env=env)
         assert host.poll() == None
 
 def kill_jack():
@@ -102,8 +102,8 @@ def reset():
     time.sleep(0.5)
 
 def s(msg):
-    sock.send(msg + "\0")
-    r = sock.recv(1024).strip().replace("\0", "").split()[1:]
+    sock.send((msg + "\0").encode())
+    r = sock.recv(1024).decode().strip().replace("\0", "").split()[1:]
     assert host.poll() is None, "mod-host died with msg '%s', exit code: %d" % (msg, host.poll())
     assert jack.poll() is None, "jackd died with msg '%s', exit code: %d" % (msg, jack.poll())
     return r
