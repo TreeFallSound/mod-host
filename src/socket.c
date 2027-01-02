@@ -30,6 +30,7 @@
 #ifdef _WIN32
 #include <winsock2.h>
 #else
+#include <errno.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #define closesocket close
@@ -259,11 +260,24 @@ int socket_send(int destination, const char *buffer, int size)
 
     while (size > 0)
     {
+#ifdef MSG_NOSIGNAL
+        ret = send(destination, buffer, size, MSG_NOSIGNAL);
+#else
         ret = send(destination, buffer, size, 0);
+#endif
         if (ret < 0)
         {
+#ifdef _WIN32
+            if (WSAGetLastError() == WSAEINTR)
+#else
+            if (errno == EINTR)
+#endif
+                continue;
             perror("send error");
+            return -1;
         }
+        if (ret == 0)
+            return -1;
         size -= ret;
         buffer += ret;
     }

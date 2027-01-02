@@ -1,6 +1,9 @@
 #!/usr/bin/python2
 
 from hosttest import *
+import hosttest
+import signal
+import struct
 import time
 
 def setup_function(function):
@@ -11,6 +14,25 @@ def teardown_function(function):
     kill_host()
     kill_jack()
     reset_socket()
+
+def test_reconnect_after_reset_during_reply():
+    command = "feature_enable processing 0"
+    assert s(command) == ["0"]
+
+    # Hold the reply until the client has reset the connection.
+    pid = hosttest.host.pid
+    os.kill(pid, signal.SIGSTOP)
+    try:
+        os.waitpid(pid, os.WUNTRACED)
+        with hosttest.sock as client:
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            client.sendall((command + "\0").encode())
+    finally:
+        os.kill(pid, signal.SIGCONT)
+
+    reset_socket()
+    connect_socket()
+    assert s(command) == ["0"]
 
 def test_load_gain_change_param():
     r = load_egamp()
