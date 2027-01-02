@@ -29,12 +29,21 @@
 
 #ifdef _WIN32
 #include <winsock2.h>
+#define SOCKET_INTERRUPTED() (WSAGetLastError() == WSAEINTR)
 #else
+#include <errno.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #define closesocket close
 #define INVALID_SOCKET -1
+#define SOCKET_INTERRUPTED() (errno == EINTR)
 typedef int SOCKET;
+#endif
+
+#ifdef MSG_NOSIGNAL
+#define SOCKET_SEND_FLAGS MSG_NOSIGNAL
+#else
+#define SOCKET_SEND_FLAGS 0
 #endif
 
 #include "socket.h"
@@ -259,11 +268,16 @@ int socket_send(int destination, const char *buffer, int size)
 
     while (size > 0)
     {
-        ret = send(destination, buffer, size, 0);
+        ret = send(destination, buffer, size, SOCKET_SEND_FLAGS);
         if (ret < 0)
         {
+            if (SOCKET_INTERRUPTED())
+                continue;
             perror("send error");
+            return -1;
         }
+        if (ret == 0)
+            return -1;
         size -= ret;
         buffer += ret;
     }
